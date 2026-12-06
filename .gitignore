@@ -102,6 +102,8 @@ azureml-setup/
 *.csv
 *.json
 *.tle
+!benchmarks/fixture_catalog.tle
+!benchmarks/catalog_disagreement_results.json
 data/
 datasets/
 

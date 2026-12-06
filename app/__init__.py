@@ -8,11 +8,8 @@ using hybrid AI models and real-time orbital data.
 from flask import Flask
 from flask_cors import CORS
 import os
-import warnings
 
-from .config import Config, DevelopmentConfig, ProductionConfig
-
-warnings.filterwarnings('ignore')
+from .config import DevelopmentConfig, ProductionConfig
 
 
 def create_app(config_name=None):
