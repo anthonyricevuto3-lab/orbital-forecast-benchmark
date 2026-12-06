@@ -115,6 +115,31 @@ SGP4 configuration is checked against Vallado, Crawford, Hujsak, and Kelso, AIAA
 
 The previous decay model trained on `HybridOrbitDecayPredictor._generate_training_data`: 5000 samples, `np.random.seed(42)`, Earth radius 6371 km, and `max(0.001, rate)`. Re-running that generator produces **5000** samples, **1** unique target, and a fraction **1.0** on the 0.001 km/day floor. The largest unfloored rate in that draw is about `3.50e-8` km/day, so the floor removes all variation. Those labels cannot support a reentry date. The generator remains in `app/models/experimental_decay.py` for the diagnostic and is not called by the replay or by ordinary analysis.
 
+## Separate experiment: simulated optical tracking
+
+This section is not part of the catalog disagreement benchmark. Every azimuth and elevation is simulated. The station is the FAA airport reference point for Long Beach Airport (Daugherty Field), identifier LGB: 33-49-04.5470N, 118-09-06.8060W, elevation 60.4 ft. AirNav’s reprint of FAA data effective 26 November 2026 gives those values. The horizontal position is estimated and the elevation is surveyed. Height in the code is `60.4 * 0.3048 / 1000` km.
+
+The truth trajectory is SGP4 of the archived COSMOS 2251 DEB 33757 element set from capture `20090420124455`. The estimator and the no-update baseline both start from a copy whose inclination is 0.08 degrees larger and whose mean anomaly is 0.25 degrees larger. Observations are truth azimuth and elevation plus independent normal noise with standard deviation 0.05 degrees and seed 33757. A sample is kept when the truth elevation is at least 10 degrees, the Sun is below -6 degrees at the station, and the satellite is outside a cylindrical Earth shadow. Times are UTC. TEME is rotated to ECEF by IAU 1982 GMST, without polar motion or the equation of the equinoxes.
+
+The estimator is fit only on the first visible pass: 13 simulated observations from 2009-04-20T10:56:22Z through 2009-04-20T11:02:22Z. The next visible pass is held out: 15 simulated observations from 2009-04-20T12:36:52Z through 2009-04-20T12:43:52Z. The held-out angular residual uses the great-circle angle between look directions, so an azimuth step across north is a small angle.
+
+| Method | Held-out observations | RMS angular residual |
+| --- | ---: | ---: |
+| No-update baseline | 15 | 0.826218 deg |
+| Update from the first pass | 15 | 0.060478 deg |
+
+On this simulated pair of passes, the update reduced the held-out residual. The fitted inclination and mean-anomaly corrections have the opposite sign of the injected offsets and a similar size. The gap between the passes is about 1.5 hours, so this does not say anything about the multi-month catalog disagreements above. The plot below uses orange for the baseline and teal for the update. The vertical axis is degrees and is scaled to the larger baseline residuals.
+
+![Simulated held-out angular residuals](experiments/optical_residuals.png)
+
+```powershell
+python experiments/optical_tracking.py
+```
+
+```bash
+python experiments/optical_tracking.py
+```
+
 ## Limitations
 
 - Both sides of the comparison are catalog element sets. Disagreement with a later catalog estimate is not an error against an independent reference.
