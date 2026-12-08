@@ -239,11 +239,20 @@ def adjust_elements(line1: str, line2: str, inclination_deg: float, raan_deg: fl
     return line1, updated
 
 
-def imperfect_initial_orbit(line1: str, line2: str) -> tuple:
+def imperfect_initial_orbit(
+    line1: str,
+    line2: str,
+    inclination_offset_deg: float = None,
+    mean_anomaly_offset_deg: float = None,
+) -> tuple:
     """Copy the truth elements and apply the documented angle offsets."""
-    inclination = float(line2[8:16]) + INCLINATION_OFFSET_DEG
+    if inclination_offset_deg is None:
+        inclination_offset_deg = INCLINATION_OFFSET_DEG
+    if mean_anomaly_offset_deg is None:
+        mean_anomaly_offset_deg = MEAN_ANOMALY_OFFSET_DEG
+    inclination = float(line2[8:16]) + inclination_offset_deg
     raan = float(line2[17:25])
-    mean_anomaly = float(line2[43:51]) + MEAN_ANOMALY_OFFSET_DEG
+    mean_anomaly = float(line2[43:51]) + mean_anomaly_offset_deg
     return adjust_elements(line1, line2, inclination, raan, mean_anomaly)
 
 
@@ -336,11 +345,13 @@ def _angles_from_lines(line1: str, line2: str, moment: datetime) -> tuple:
     return azimuth_elevation_deg(position, moment)
 
 
-def find_visible_passes(line1: str, line2: str, start: datetime) -> list:
+def find_visible_passes(line1: str, line2: str, start: datetime, search_days: float = None) -> list:
     """Group simulated truth samples that satisfy the visibility rule."""
+    if search_days is None:
+        search_days = SEARCH_DAYS
     satellite_samples = []
     moment = start
-    end = start + timedelta(days=SEARCH_DAYS)
+    end = start + timedelta(days=search_days)
     while moment <= end:
         angles = _angles_from_lines(line1, line2, moment)
         if angles is not None:
@@ -361,11 +372,13 @@ def find_visible_passes(line1: str, line2: str, start: datetime) -> list:
     return passes
 
 
-def _add_noise(samples: list, rng: np.random.Generator) -> list:
+def _add_noise(samples: list, rng: np.random.Generator, sigma_deg: float = None) -> list:
+    if sigma_deg is None:
+        sigma_deg = NOISE_SIGMA_DEG
     noisy = []
     for sample in samples:
-        azimuth = (sample["azimuth_deg"] + float(rng.normal(0.0, NOISE_SIGMA_DEG))) % 360.0
-        elevation = sample["elevation_deg"] + float(rng.normal(0.0, NOISE_SIGMA_DEG))
+        azimuth = (sample["azimuth_deg"] + float(rng.normal(0.0, sigma_deg))) % 360.0
+        elevation = sample["elevation_deg"] + float(rng.normal(0.0, sigma_deg))
         noisy.append(
             {
                 "time": sample["time"],

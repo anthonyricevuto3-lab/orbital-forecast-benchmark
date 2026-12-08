@@ -105,6 +105,9 @@ azureml-setup/
 !benchmarks/fixture_catalog.tle
 !benchmarks/catalog_disagreement_results.json
 !experiments/optical_tracking_results.json
+!experiments/optical_benchmark_config.json
+!experiments/optical_benchmark_trials.csv
+!experiments/optical_benchmark_summary.json
 data/
 datasets/
 
