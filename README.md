@@ -107,7 +107,7 @@ CelesTrak’s usage policy limits repeated downloads from its own site. These li
 
 `POST /api/analyze/single` still propagates one element set and returns a heuristic altitude band. `overall_reentry_risk` is null. `POST /api/screen/conjunction` and `GET /api/demo/screening` still screen geometric miss distance. A distance under the threshold is a screening priority, not a collision probability. Coarse samples can miss a peak between timestamps. `POST /api/snapshots` stores caller-supplied text and does not download anything. `POST /api/analyze/catalog` still fetches CelesTrak and returns HTTP 503 when that source is unreachable.
 
-The deployed Flask app, including Azure App Service, serves `app/templates/dashboard.html` at `/`. GitHub Pages serves the static `docs/index.html`, which is a render of that same page. The reveal request needs the Flask process.
+The deployed Flask app, including Azure App Service, serves `app/templates/dashboard.html` at `/` and recomputes the selected pair from the fixture. GitHub Pages serves the static `docs/index.html`. On that static page, Reveal shows the committed measurement for the selected forecast when `/api/catalog-replay/reveal` is not available. Changing the selected object clears the previous result.
 
 SGP4 configuration is checked against Vallado, Crawford, Hujsak, and Kelso, AIAA 2006-6753, file `tcppver.out` shipped with Python `sgp4`. Satellite 00005 at the element epoch matches the published TEME position to 1e-4 km and velocity to 1e-6 km/s. That check does not validate SGP4 against independent observations.
 
@@ -121,24 +121,41 @@ This section is not part of the catalog disagreement benchmark. Every azimuth an
 
 The truth trajectory is SGP4 of the archived COSMOS 2251 DEB 33757 element set from capture `20090420124455`. The estimator and the no-update baseline both start from a copy whose inclination is 0.08 degrees larger and whose mean anomaly is 0.25 degrees larger. Observations are truth azimuth and elevation plus independent normal noise with standard deviation 0.05 degrees and seed 33757. A sample is kept when the truth elevation is at least 10 degrees, the Sun is below -6 degrees at the station, and the satellite is outside a cylindrical Earth shadow. Times are UTC. TEME is rotated to ECEF by IAU 1982 GMST, without polar motion or the equation of the equinoxes.
 
-The estimator is fit only on the first visible pass: 13 simulated observations from 2009-04-20T10:56:22Z through 2009-04-20T11:02:22Z. The next visible pass is held out: 15 simulated observations from 2009-04-20T12:36:52Z through 2009-04-20T12:43:52Z. The held-out angular residual uses the great-circle angle between look directions, so an azimuth step across north is a small angle.
+The single-pass regression fits only the first visible pass: 13 simulated observations from 2009-04-20T10:56:22Z through 2009-04-20T11:02:22Z. The next visible pass is held out: 15 simulated observations from 2009-04-20T12:36:52Z through 2009-04-20T12:43:52Z. The held-out angular residual uses the great-circle angle between look directions, so an azimuth step across north is a small angle. Re-running that case reproduces a held-out RMS of 0.8262179710382455 degrees before the update and 0.06047828071239199 degrees after it.
 
 | Method | Held-out observations | RMS angular residual |
 | --- | ---: | ---: |
 | No-update baseline | 15 | 0.826218 deg |
 | Update from the first pass | 15 | 0.060478 deg |
 
-On this simulated pair of passes, the update reduced the held-out residual. The fitted inclination and mean-anomaly corrections have the opposite sign of the injected offsets and a similar size. The gap between the passes is about 1.5 hours, so this does not say anything about the multi-month catalog disagreements above. The plot below uses orange for the baseline and teal for the update. The vertical axis is degrees and is scaled to the larger baseline residuals.
+On this one simulated pair the update reduced the residual. The gap is about 1.5 hours. That pair does not answer how often an update helps across other passes. Orange in the regression plot is the baseline and teal is the update.
 
 ![Simulated held-out angular residuals](experiments/optical_residuals.png)
 
+### Multi-pass question
+
+Across different simulated observing passes and forecast gaps, how often does an orbit update fitted on one pass improve the prediction for a later pass?
+
+The rules are fixed in `experiments/optical_benchmark_config.json` and use the same station, visibility rule, noise, angle metric, and estimator as the single-pass case. Twelve catalog numbers are taken at a fixed stride from the sorted fixture. Each object uses its earliest archived element set. Visible passes are sampled every 30 seconds for 6 days. A pair is the next pass, plus the earliest later pass at least 2 days after the fit and the earliest later pass at least 4 days after the fit. Gap is the evaluation-pass start minus the fitting-pass end. Each pair is repeated with seeds 33757, 10007, and 20011. The same imperfect initial orbit is given to the baseline and the update. The fit sees only the earlier pass. Both predictions are scored on the same held-out pass. Paired change is updated RMS minus baseline RMS, in degrees. Negative means the update reduced the held-out residual. Repeat trials are reduced with `numpy.median` before pairs are counted.
+
+The run produced 12 objects, 149 distinct pass pairs, and 447 trials. No selected object lacked a pair. No fit failed. All 149 pairs improved, and all 447 trials improved. The median paired change is -0.7850460801778967 degrees. Trial baseline RMS spanned 0.568565 to 1.357477 degrees. Trial updated RMS spanned 0.042921 to 0.314398 degrees. No bin was empty.
+
+| Forecast gap | Pairs | Objects | Improved | Worsened | Median paired change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [0, 0.25) day | 26 | 10 | 26 | 0 | -0.743726 deg |
+| [0.25, 1.5) day | 51 | 12 | 51 | 0 | -0.862231 deg |
+| [1.5, 3) day | 52 | 11 | 52 | 0 | -0.759725 deg |
+| [3, inf) day | 20 | 11 | 20 | 0 | -0.682853 deg |
+
+The figure plots one point per pair: median baseline RMS horizontally and median updated RMS vertically, in degrees, with equal scales. The diagonal is equal performance. Every point is below that line. Color is the forecast-gap bin. These residuals are simulated degrees. They are not the catalog disagreement in kilometers.
+
+![Simulated optical update versus the no-update baseline](experiments/optical_benchmark_rms.png)
+
 ```powershell
-python experiments/optical_tracking.py
+python -m experiments.optical_benchmark
 ```
 
-```bash
-python experiments/optical_tracking.py
-```
+`python -m experiments.optical_benchmark --from-trials` rebuilds the summary and figure from `experiments/optical_benchmark_trials.csv` without fitting again. `python -m experiments.optical_tracking` still runs the 13-and-15 observation regression.
 
 ## Limitations
 
@@ -148,3 +165,4 @@ python experiments/optical_tracking.py
 - UTC is converted to a Julian date. UT1-UTC, polar motion, and a geodetic altitude are not applied.
 - One pair, catalog 34730, is omitted from the percentiles because SGP4 reported decay.
 - The altitude heuristic and the close-approach screener are separate from this benchmark and are not probabilities.
+- The optical benchmark simulates angles from the same SGP4 element set it treats as truth, then adds 0.05 degree noise. The initial error is only +0.08 degree inclination and +0.25 degree mean anomaly, and the fit corrects only three angles. Within the 6-day window every pair improved, so this run does not show a forecast gap where the update hurts. It is not a measurement of catalog disagreement in kilometers.
