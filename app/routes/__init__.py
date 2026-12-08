@@ -61,13 +61,12 @@ debris_service = None
 
 @main_bp.route('/')
 def dashboard():
-    """
-    Main dashboard page.
-    
-    Returns:
-        Rendered HTML dashboard with system overview
-    """
-    return render_template('dashboard.html')
+    """Primary page: catalog disagreement replay. The numbers come from local files."""
+    from ..services.catalog_replay import CatalogReplayService
+
+    replay = CatalogReplayService()
+    payload = replay.dashboard_payload()
+    return render_template('dashboard.html', benchmark=payload)
 
 
 def init_services(config):
@@ -240,14 +239,16 @@ def health_check():
         # Check if services are initialized
         service_status = {
             'debris_service': debris_service is not None,
-            'ai_models_trained': debris_service.predictor.is_trained if debris_service else False
+            'experimental_ml_enabled': False,
+            'catalog_replay': True,
+            'sgp4_screening': True,
         }
         
         # Check TLE parser cache
         cache_stats = debris_service.tle_parser.get_cache_stats() if debris_service else {}
         
         health_data = {
-            'status': 'healthy' if all(service_status.values()) else 'degraded',
+            'status': 'healthy' if debris_service is not None else 'degraded',
             'services': service_status,
             'cache_stats': cache_stats,
             'uptime_info': {
@@ -421,7 +422,7 @@ def analyze_by_catalog():
                 if not isinstance(cat_num, int) or cat_num <= 0:
                     return handle_api_error(f"Invalid catalog number: {cat_num}")
             
-            identifier = catalog_numbers
+            identifiers = catalog_numbers
             logger.info(f"Processing analysis for catalog numbers: {catalog_numbers}")
             
         else:  # group_name
@@ -433,14 +434,19 @@ def analyze_by_catalog():
             if group_name not in valid_groups:
                 return handle_api_error(f"Invalid group_name. Valid options: {valid_groups}")
             
-            identifier = group_name
+            identifiers = [group_name]
             logger.info(f"Processing analysis for group: {group_name}")
         
         # Fetch and process
-        result = debris_service.process_multiple_satellites([identifier], forecast_days)
+        result = debris_service.process_multiple_satellites(identifiers, forecast_days)
         
         if "error" in result:
-            return handle_api_error(result["error"])
+            status = 503 if result.get("status") == "source_outage" else 400
+            return handle_api_error(result["error"], status)
+        if not result.get("individual_results") and result.get("processing_errors"):
+            first = result["processing_errors"][0]
+            status = 503 if first.get("status") == "source_outage" else 400
+            return handle_api_error(first.get("error") or "catalog analysis failed", status)
         
         return jsonify(create_api_response(result, f"Catalog analysis completed"))
         
@@ -584,6 +590,112 @@ def get_cache_stats():
     except Exception as e:
         logger.error(f"Cache stats error: {e}")
         return handle_api_error(f"Cache stats retrieval failed: {str(e)}", 500)
+
+
+@api_bp.route('/screen/conjunction', methods=['POST'])
+def screen_conjunction():
+    """Geometric close-approach screening. Not a collision probability."""
+    from datetime import datetime, timedelta, timezone
+
+    from ..services.screening_service import ScreeningInputError
+
+    try:
+        data = request.get_json()
+        if not data:
+            return handle_api_error("Request body must contain valid JSON")
+        protected = data.get("protected_tle")
+        debris = data.get("debris_tles", "")
+        if isinstance(debris, list):
+            debris = "\n".join(debris)
+        if not protected or not debris:
+            return handle_api_error("protected_tle and debris_tles are required")
+        try:
+            start = datetime.fromisoformat(data["start_utc"].replace("Z", "+00:00"))
+        except (KeyError, ValueError, AttributeError):
+            return handle_api_error("start_utc must be an ISO-8601 UTC timestamp")
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+        try:
+            horizon = timedelta(seconds=float(data.get("horizon_seconds", 6 * 3600)))
+            interval = timedelta(seconds=float(data.get("sample_interval_seconds", 60)))
+            distance = float(data.get("screening_distance_km", 50))
+        except (TypeError, ValueError):
+            return handle_api_error("horizon, interval, and distance must be numeric")
+        result = debris_service.screen(protected, debris, start, horizon, interval, distance)
+        return jsonify(create_api_response(result, "Close-approach screening completed"))
+    except ScreeningInputError as exc:
+        return handle_api_error(str(exc))
+    except ValueError as exc:
+        return handle_api_error(str(exc))
+    except Exception as exc:
+        logger.error("Conjunction screening error: %s", exc)
+        return handle_api_error(f"Screening failed: {exc}", 500)
+
+
+@api_bp.route('/catalog-replay/reveal', methods=['GET'])
+def catalog_replay_reveal():
+    """Propagate one selected historical forecast and compare the later catalog state."""
+    from ..models.propagation import PropagationError
+    from ..services.catalog_replay import CatalogReplayService, ReplayInputError
+
+    catalog_raw = request.args.get("catalog_id")
+    forecast_epoch = request.args.get("forecast_epoch", "")
+    try:
+        catalog_id = int(catalog_raw)
+    except (TypeError, ValueError):
+        return handle_api_error("catalog_id must be an integer")
+    if not forecast_epoch:
+        return handle_api_error("forecast_epoch is required")
+    try:
+        result = CatalogReplayService().reveal(catalog_id, forecast_epoch)
+    except ReplayInputError as exc:
+        return handle_api_error(str(exc), 404)
+    except PropagationError as exc:
+        return handle_api_error(f"propagation_failed: {exc}", 422)
+    return jsonify(create_api_response(result, "Later catalog estimate revealed"))
+
+
+@api_bp.route('/demo/screening', methods=['GET'])
+def demo_screening():
+    """Screen the committed fixture. This does not contact CelesTrak."""
+    from datetime import datetime, timedelta, timezone
+    from pathlib import Path
+
+    fixture = Path(__file__).resolve().parents[2] / "benchmarks" / "fixture_catalog.tle"
+    text = fixture.read_text(encoding="utf-8")
+    blocks = [block.strip() for block in text.split("\n\n") if block.strip()]
+    protected, debris = blocks[0], "\n".join(blocks[1:])
+    start = datetime(2000, 6, 27, 18, 50, 19, tzinfo=timezone.utc)
+    try:
+        result = debris_service.screen(
+            protected,
+            debris,
+            start,
+            timedelta(minutes=30),
+            timedelta(seconds=60),
+            50.0,
+        )
+        result["data_source"] = "committed fixture benchmarks/fixture_catalog.tle"
+        return jsonify(create_api_response(result, "Sample screening completed"))
+    except Exception as exc:
+        logger.error("Demo screening error: %s", exc)
+        return handle_api_error(f"Sample screening failed: {exc}", 500)
+
+
+@api_bp.route('/snapshots', methods=['POST'])
+def create_snapshot():
+    """Store provenance for a caller-supplied element set. No network call."""
+    try:
+        data = request.get_json()
+        if not data or "tle_text" not in data:
+            return handle_api_error("tle_text is required")
+        snapshot = debris_service.snapshot_from_text(
+            data["tle_text"], data.get("source", "caller-supplied")
+        )
+        return jsonify(create_api_response(snapshot, "Snapshot created"))
+    except Exception as exc:
+        logger.error("Snapshot error: %s", exc)
+        return handle_api_error(f"Snapshot failed: {exc}", 500)
 
 
 @api_bp.route('/model/info', methods=['GET'])

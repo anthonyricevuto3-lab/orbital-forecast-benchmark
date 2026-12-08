@@ -1,320 +1,150 @@
-# Space Debris Risk Assessment System 🛰️
+# Space Debris Risk Assessment
 
-**Developed by Anthony Ricevuto - Computer Science Student at CSULB**  
-**LinkedIn:** [anthony-ricevuto-mle](https://www.linkedin.com/in/anthony-ricevuto-mle/)
+When an older orbit estimate is propagated forward, how far does it disagree with a later catalog estimate for the same object, and how does that disagreement change with forecast age?
 
-A comprehensive space debris risk assessment system combining advanced hybrid AI models with real-time orbital data analysis. This Flask application processes individual satellites and entire debris groups (like Cosmos 2251's 598 debris pieces) to provide comprehensive reentry risk predictions and threat assessments.
+The answer in this repository is a disagreement between two general-perturbation element sets. It is not absolute position accuracy, not a confidence interval, and not a reentry prediction. Developed by Anthony Ricevuto. This is not a certified flight system.
 
-[![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/anthonyricevuto3-lab/Space-Debris-Risk-Assessment)
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-3.0-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
-[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-ML-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
+## One measured replay
 
-## 🌟 System Overview
+COSMOS 2251 DEB, NORAD catalog **33757**, international designator 1993-036E. CelesTrak’s SATCAT record for this number has object type `DEB` (retrieved 2026-12-06 from `https://celestrak.org/satcat/records.php?CATNR=33757&FORMAT=JSON`).
 
-This student project demonstrates advanced AI/ML applications in space technology, combining the reliability of physics-based orbital mechanics (SGP4) with the power of ensemble machine learning. The system is designed to handle both individual satellite analysis and large-scale debris group processing.
+The older element set is the one in the Internet Archive capture `20090420124455` of CelesTrak’s public `cosmos-2251-debris.txt`. Its epoch is **2009-04-19T21:23:22.303968Z**. The later element set is from capture `20091106132431`, epoch **2009-11-04T20:15:02.458944Z**. SGP4 (WGS-72, TEME, kilometers) propagates the older set to that later epoch. The later set is evaluated at the same instant.
 
-### Key Technical Achievements
-- **Hybrid AI Architecture**: Combines SGP4 physics with Random Forest, Gradient Boosting, and Neural Networks
-- **Large-Scale Processing**: Handles 598+ debris pieces from major collision events (Cosmos 2251, Iridium 33)
-- **Flask Web Application**: Clean architecture with comprehensive API documentation and error handling
-- **Real-time Risk Assessment**: Sub-second individual analysis, <2 minutes for large debris groups
-- **Student Project**: Demonstrates advanced programming and space technology concepts
+| Quantity | Measured value |
+| --- | --- |
+| Forecast age | 198.95254809 days |
+| Position disagreement | 45.41779482630483 km |
+| Radial | -0.019701696251673752 km |
+| Along-track | 45.10930375318215 km |
+| Cross-track | -5.2845447893488435 km |
 
-## ✨ Core Capabilities
+The disagreement vector is the propagated older position minus the later catalog position. Radial, along-track, and cross-track are the projections of that vector onto a basis built from the later state: radial `r/|r|`, cross-track `(r × v)/|r × v|`, along-track `cross × radial`. The negative radial component means the propagated April estimate is slightly closer to Earth’s center than the November catalog state. The positive along-track component means it lies ahead of that state along the along-track axis. Almost all of the 45.4 km is along-track. The norm of the three components matches the total separation.
 
-### 🤖 Hybrid AI Risk Assessment System
-This system demonstrates a sophisticated approach to space debris analysis by combining multiple AI approaches:
+The dashboard rounds this example to 198.9525 days and 45.418 km. The table above is the unrounded result in `benchmarks/catalog_disagreement_results.json`.
 
-- **SGP4 Physics Engine**: 
-  - Simplified General Perturbations model for precise orbital propagation
-  - Accounts for atmospheric drag, Earth's oblateness (J2-J4 harmonics)
-  - Solar radiation pressure and gravitational perturbations
-  - Provides theoretical foundation with proven accuracy
+## Cohort benchmark
 
-- **Ensemble Machine Learning Models**:
-  - **Random Forest (100 trees)**: Robust prediction averaging with feature importance analysis
-  - **Gradient Boosting**: Sequential error reduction through iterative learning optimization
-  - **Neural Networks**: Multi-layer perceptron for complex non-linear pattern recognition
-  - **Ensemble Voting**: Combines all models for superior accuracy and uncertainty quantification
+The cohort is every COSMOS 2251 debris object that has one distinct element epoch in each of 11 Internet Archive captures from 2009-04-20 through 2015-09-27. That is **347** objects and **3817** element sets. Objects that left the public file before the last capture are not included.
 
-- **Training & Performance**:
-  - Trained on 5000+ validated satellite orbital datasets
-  - Cross-validated against historical reentry events
-  - Performance metrics: R² > 0.85, RMSE < 0.1 for reentry predictions
-  - Real-time uncertainty quantification with confidence intervals
+Pairing rule, fixed before the disagreements were computed: within each catalog number, drop duplicate lines and same-epoch copies, sort by epoch, and pair only consecutive epochs. Forecast age is the exact epoch difference. Bin edges are the right-open day boundaries 0, 1, 7, 14, 30, 90, 180, and 365. Empty bins stay in the table. The 90th percentile uses NumPy’s linear percentile. The median is NumPy’s median.
 
-### 🛰️ Comprehensive Debris Analysis
-- **Individual Satellite Processing**: Complete orbital analysis in <100ms
-- **Large Debris Group Processing**: Handles 598+ pieces from major collision events
-  - **Cosmos 2251 Collision**: Complete analysis of all 598 debris fragments
-  - **Iridium 33 Collision**: Processing of 500+ collision-generated debris pieces
-- **Risk Scoring System**: 
-  - **High Risk (70-100%)**: Imminent reentry threat requiring immediate attention
-  - **Medium Risk (40-69%)**: Elevated threat level requiring close monitoring
-  - **Low Risk (0-39%)**: Stable orbit with distant reentry timeline
-- **Concurrent Processing**: Multi-threaded analysis with configurable worker limits
+Of 3470 consecutive pairs, **3469** propagated. Catalog **34730**, from 2014-04-01 to 2015-09-25, returned SGP4 error code 6 (`mrt < 1`, the satellite has decayed). That pair is counted as a failure and is not in the percentiles.
 
-### � Professional Web Interface
-- **Modern Dashboard**: Professional space-themed interface with real-time updates
-- **Interactive Risk Visualization**: Color-coded risk assessment with detailed explanations
-- **Real-time Data Integration**: Live TLE data from CelesTrak orbital database
-- **Comprehensive API**: RESTful endpoints for single satellite and batch processing
-- **Professional Documentation**: Enterprise-grade code documentation and user guides
+![Disagreement versus forecast age](benchmarks/disagreement_vs_age.png)
 
-## 🚀 Quick Start
+The plot uses log10 of forecast age in days on the horizontal axis and log10 of position disagreement in kilometers on the vertical axis. Points form vertical stripes because each stripe is one archive gap, shared by the cohort, not a random draw of that age.
 
-### Prerequisites
-- Python 3.8+ (recommended: Python 3.11)
-- Git for version control
+| Forecast-age bin | Objects | Pairs | Median km | 90th percentile km | Median radial km | Median along-track km | Median cross-track km |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [0, 1) | 95 | 95 | 0.235 | 0.823 | 0.011 | 0.042 | -0.037 |
+| [1, 7) | 259 | 271 | 0.521 | 2.573 | 0.019 | 0.172 | -0.093 |
+| [7, 14) | 328 | 328 | 15.590 | 43.677 | -0.034 | 15.520 | -0.811 |
+| [14, 30) | 0 | 0 | empty | empty | empty | empty | empty |
+| [30, 90) | 347 | 347 | 442.635 | 1519.300 | -14.402 | 399.667 | -4.899 |
+| [90, 180) | 0 | 0 | empty | empty | empty | empty | empty |
+| [180, 365) | 347 | 1735 | 4189.232 | 13183.207 | -1222.667 | -1540.727 | -10.077 |
+| [365, inf) | 347 | 693 | 9618.565 | 14045.797 | -6583.306 | 401.062 | 1.989 |
 
-### Local Development
-```bash
-# Clone the repository
-git clone https://github.com/anthonyricevuto3-lab/Space-Debris-Risk-Assessment.git
-cd Space-Debris-Risk-Assessment
+Across the bins that contain pairs, the median separation is about 0.23 km under one day, about 16 km at the 7–14 day archive gap, and thousands of kilometers once the gap exceeds half a year. Signed along-track medians change sign between bins, so the growth is in the total separation, not in a single signed component. These medians describe the selected archive gaps. They are not a fitted error-growth law.
 
-# Create virtual environment
-python -m venv .venv
-.venv\Scripts\activate  # Windows
-# source .venv/bin/activate  # Linux/macOS
+## Reproduce
 
-# Install dependencies
+The commands below use the committed fixture. They do not download element sets.
+
+PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-
-# Run the application
+python -m pytest tests -q -m "not live"
+python benchmarks/run_catalog_disagreement.py
+python benchmarks/run_benchmark.py
 python main.py
-
-# Open browser to http://localhost:5000
 ```
 
-## 🚀 Usage Examples
+Linux:
 
-### Web Dashboard Access
 ```bash
-# Start the application
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest tests -q -m "not live"
+python benchmarks/run_catalog_disagreement.py
+python benchmarks/run_benchmark.py
 python main.py
-
-# Access the professional dashboard
-# Open browser to http://localhost:5000
 ```
 
-### API Usage Examples
-```python
-import requests
+Open http://localhost:5000 . Choose an object and a historical forecast, then use **Reveal later estimate**. The page loads the plot from the result file. The reveal button propagates the selected pair from the local fixture.
 
-# Health check
-response = requests.get('http://localhost:5000/api/health')
-print(f"System status: {response.json()['data']['status']}")
+`python benchmarks/run_catalog_disagreement.py` rewrites `benchmarks/catalog_disagreement_results.json` and `benchmarks/disagreement_vs_age.png`. `python benchmarks/run_benchmark.py` only times the separate six-object close-approach fixture.
 
-# Analyze Cosmos 2251 debris group (598 pieces)
-response = requests.post('http://localhost:5000/api/analyze/catalog', 
-                        json={'group_name': 'cosmos-2251-debris', 'forecast_days': 30})
-results = response.json()
-print(f"Analyzed {len(results['data']['individual_results'])} debris pieces")
-print(f"Highest risk: {max([r['risk_assessment']['overall_reentry_risk'] for r in results['data']['individual_results']]):.1%}")
+## Data provenance
 
-# Single satellite analysis
-tle_data = """ISS (ZARYA)
-1 25544U 98067A   21001.00000000  .00002182  00000-0  40768-4 0  9992
-2 25544  51.6461 339.2971 0002259  68.6279 291.5101 15.48919893123456"""
+Source file: `http://celestrak.com/NORAD/elements/cosmos-2251-debris.txt`, as captured by the Internet Archive. Raw captures use `https://web.archive.org/web/<timestamp>id_/http://celestrak.com/NORAD/elements/cosmos-2251-debris.txt`.
 
-response = requests.post('http://localhost:5000/api/analyze/single',
-                        json={'tle_data': tle_data, 'forecast_days': 30})
-result = response.json()
-print(f"Risk assessment: {result['data']['risk_assessment']['overall_reentry_risk']:.1%}")
+| Capture timestamp | Role in the age ladder |
+| --- | --- |
+| 20090420124455 | earliest selected file |
+| 20091106132431 | next archived file |
+| 20100129062202 | day-scale gap with the following capture |
+| 20100130091417 | day-scale gap with the previous capture |
+| 20100820232529 | multi-month gap |
+| 20110520101719 | week-scale gap with the following capture |
+| 20110528045422 | week-scale gap with the previous capture |
+| 20120208154304 | multi-month gap |
+| 20130127000448 | multi-month gap |
+| 20140402210105 | multi-month gap |
+| 20150927140810 | last selected file |
+
+The captures were retrieved on 2026-12-06. SHA-256 sums and byte lengths of those downloads are in the provenance line of `benchmarks/cosmos2251_deb_elements.jsonl`. The committed fixture is the excerpt used for the replay. Re-running the benchmark does not contact CelesTrak or the Internet Archive.
+
+Inclusion rule: keep names containing `DEB`, and keep a catalog number only when it appears once in every capture with a distinct epoch. Catalog 22675, named `COSMOS 2251` in these files, is excluded. CelesTrak’s `gp-first.php?CATNR=33757` returns an earlier element set (epoch day 09048, retrieved 2026-12-06). That set was not inserted into the cohort, so the benchmark stays on one archive series.
+
+CelesTrak’s usage policy limits repeated downloads from its own site. These lines were taken from Internet Archive copies of a file CelesTrak had already published. The fixture is a small excerpt for offline reproduction. The lines are general perturbation elements, not telemetry.
+
+## Other behavior that remains available
+
+`POST /api/analyze/single` still propagates one element set and returns a heuristic altitude band. `overall_reentry_risk` is null. `POST /api/screen/conjunction` and `GET /api/demo/screening` still screen geometric miss distance. A distance under the threshold is a screening priority, not a collision probability. Coarse samples can miss a peak between timestamps. `POST /api/snapshots` stores caller-supplied text and does not download anything. `POST /api/analyze/catalog` still fetches CelesTrak and returns HTTP 503 when that source is unreachable.
+
+The deployed Flask app, including Azure App Service, serves `app/templates/dashboard.html` at `/`. GitHub Pages serves the static `docs/index.html`, which is a render of that same page. The reveal request needs the Flask process.
+
+SGP4 configuration is checked against Vallado, Crawford, Hujsak, and Kelso, AIAA 2006-6753, file `tcppver.out` shipped with Python `sgp4`. Satellite 00005 at the element epoch matches the published TEME position to 1e-4 km and velocity to 1e-6 km/s. That check does not validate SGP4 against independent observations.
+
+## Legacy reentry experiment
+
+The previous decay model trained on `HybridOrbitDecayPredictor._generate_training_data`: 5000 samples, `np.random.seed(42)`, Earth radius 6371 km, and `max(0.001, rate)`. Re-running that generator produces **5000** samples, **1** unique target, and a fraction **1.0** on the 0.001 km/day floor. The largest unfloored rate in that draw is about `3.50e-8` km/day, so the floor removes all variation. Those labels cannot support a reentry date. The generator remains in `app/models/experimental_decay.py` for the diagnostic and is not called by the replay or by ordinary analysis.
+
+## Separate experiment: simulated optical tracking
+
+This section is not part of the catalog disagreement benchmark. Every azimuth and elevation is simulated. The station is the FAA airport reference point for Long Beach Airport (Daugherty Field), identifier LGB: 33-49-04.5470N, 118-09-06.8060W, elevation 60.4 ft. AirNav’s reprint of FAA data effective 26 November 2026 gives those values. The horizontal position is estimated and the elevation is surveyed. Height in the code is `60.4 * 0.3048 / 1000` km.
+
+The truth trajectory is SGP4 of the archived COSMOS 2251 DEB 33757 element set from capture `20090420124455`. The estimator and the no-update baseline both start from a copy whose inclination is 0.08 degrees larger and whose mean anomaly is 0.25 degrees larger. Observations are truth azimuth and elevation plus independent normal noise with standard deviation 0.05 degrees and seed 33757. A sample is kept when the truth elevation is at least 10 degrees, the Sun is below -6 degrees at the station, and the satellite is outside a cylindrical Earth shadow. Times are UTC. TEME is rotated to ECEF by IAU 1982 GMST, without polar motion or the equation of the equinoxes.
+
+The estimator is fit only on the first visible pass: 13 simulated observations from 2009-04-20T10:56:22Z through 2009-04-20T11:02:22Z. The next visible pass is held out: 15 simulated observations from 2009-04-20T12:36:52Z through 2009-04-20T12:43:52Z. The held-out angular residual uses the great-circle angle between look directions, so an azimuth step across north is a small angle.
+
+| Method | Held-out observations | RMS angular residual |
+| --- | ---: | ---: |
+| No-update baseline | 15 | 0.826218 deg |
+| Update from the first pass | 15 | 0.060478 deg |
+
+On this simulated pair of passes, the update reduced the held-out residual. The fitted inclination and mean-anomaly corrections have the opposite sign of the injected offsets and a similar size. The gap between the passes is about 1.5 hours, so this does not say anything about the multi-month catalog disagreements above. The plot below uses orange for the baseline and teal for the update. The vertical axis is degrees and is scaled to the larger baseline residuals.
+
+![Simulated held-out angular residuals](experiments/optical_residuals.png)
+
+```powershell
+python experiments/optical_tracking.py
 ```
 
-### Professional Features Demonstration
-1. **Large-Scale Analysis**: Process all 598 Cosmos 2251 debris pieces
-2. **Real-time Risk Scoring**: Individual risk percentages for each object
-3. **Comprehensive Statistics**: Group analysis with risk distribution
-4. **Professional Interface**: Modern dashboard with detailed explanations
-5. **API Integration**: Complete RESTful API for programmatic access
-
-## 🛠️ Technical Architecture
-
-### Frontend Stack
-- **HTML5/CSS3**: Modern responsive design with CSS Grid and Flexbox
-- **JavaScript ES6+**: Interactive functionality and real-time updates
-- **Glass-morphism UI**: Contemporary visual design with space theme
-- **Progressive Enhancement**: Works across all modern browsers
-
-### Backend Architecture - **Designed by Anthony Ricevuto**
-- **Flask 3.0**: Professional app factory pattern with modular blueprint architecture
-- **Hybrid AI Models**: SGP4 + Random Forest + Gradient Boosting + Neural Networks
-- **Optimized TLE Parser**: High-performance parsing with intelligent caching system
-- **Concurrent Processing**: ThreadPoolExecutor for batch operations (10-50 satellites)
-- **Professional Services Layer**: Comprehensive business logic with error handling
-- **RESTful API Design**: Complete endpoint documentation with validation
-
-### Data Processing & Performance
-- **TLE Data Sources**: CelesTrak.org real-time orbital elements
-- **Processing Performance**:
-  - Single satellite: <100ms analysis time
-  - Batch processing: 10-50 satellites concurrently
-  - Large debris groups: 598+ objects in <2 minutes
-  - Memory efficient: Streaming processing for large datasets
-- **Professional Validation**: Comprehensive input sanitization and error handling
-- **Intelligent Caching**: LRU cache for frequently accessed TLE data
-
-### Enterprise Features
-- **Health Monitoring**: Comprehensive system status and readiness endpoints
-- **Professional Logging**: Structured logging with performance metrics
-- **Error Handling**: Graceful degradation with detailed error reporting
-- **Documentation**: Enterprise-grade code comments and API documentation
-- **Security**: Input validation, rate limiting, and secure headers
-
-## 📊 System Performance & Metrics
-
-### AI Model Performance *(Developed by Anthony Ricevuto)*
-- **Training Dataset**: 5000+ validated satellite orbital histories
-- **Model Accuracy**: R² > 0.85 for reentry predictions
-- **Prediction Speed**: <10ms per satellite for trained models
-- **Ensemble Performance**: Superior accuracy through hybrid model voting
-- **Uncertainty Quantification**: Confidence intervals for all predictions
-
-### Application Performance
-- **API Response Times**:
-  - Health check: <50ms
-  - Single satellite analysis: <100ms
-  - Batch processing (10 satellites): <2 seconds
-  - Large debris group (598 pieces): <120 seconds
-- **Concurrent Processing**: Up to 50 satellites simultaneously
-- **Memory Efficiency**: <200MB for large debris group processing
-- **Cache Performance**: 80-90% hit rate for repeated TLE access
-
-### Professional Quality Metrics
-- **Code Coverage**: Comprehensive error handling throughout
-- **Documentation**: Enterprise-grade docstrings and comments
-- **API Design**: RESTful with comprehensive validation
-- **Logging**: Structured logging with performance monitoring
-
-## 🎯 Professional Applications
-
-### Space Safety Operations
-- **Mission Planning**: Assess debris threats to planned satellite deployments
-- **Collision Avoidance**: Identify high-risk debris requiring orbital maneuvers
-- **Reentry Prediction**: Accurate timing for controlled vs. uncontrolled reentries
-- **Regulatory Compliance**: Support space debris mitigation guidelines
-
-### Research & Development
-- **Orbital Dynamics Research**: Advanced AI models for orbital decay prediction
-- **Machine Learning Innovation**: Hybrid approach combining physics with data science
-- **Space Situational Awareness**: Comprehensive debris tracking and analysis
-- **Academic Applications**: Educational tool for space engineering programs
-
-### Technical Achievements by Anthony Ricevuto
-- **Hybrid AI Architecture**: First-of-its-kind combination of SGP4 with ensemble ML
-- **Large-Scale Processing**: Efficient handling of 500+ debris objects simultaneously
-- **Professional Software Design**: Enterprise-ready Flask architecture with comprehensive documentation
-- **Real-World Application**: Practical space safety tool with operational capabilities
-
-## 🔒 Security & Reliability Features
-- **Input Validation**: Comprehensive sanitization of all user inputs and TLE data
-- **Error Handling**: Graceful degradation with detailed error reporting
-- **Rate Limiting**: Protection against API abuse and resource exhaustion
-- **Professional Logging**: Structured logging with security event tracking
-- **Concurrent Safety**: Thread-safe operations for batch processing
-- **Data Integrity**: Checksum validation for all TLE data processing
-
-## 📁 Project Architecture *(Designed by Anthony Ricevuto)*
-
-```
-Space-Debris-Risk-Assessment/
-├── main.py                           # Flask application entry point with comprehensive docs
-├── requirements.txt                  # Python dependencies for production deployment
-├── README.md                        # Professional project documentation
-├── app/                             # Main application package
-│   ├── __init__.py                  # App factory pattern implementation
-│   ├── config.py                    # Environment-specific configuration
-│   ├── services/                    # Business logic layer
-│   │   └── __init__.py             # SpaceDebrisService with hybrid AI integration
-│   ├── models/                      # AI/ML models and data processing
-│   │   ├── __init__.py             # HybridOrbitDecayPredictor & ReentryAnalyzer
-│   │   └── tle_parser.py           # Optimized TLE parser with caching
-│   ├── routes/                      # API endpoints and web routes
-│   │   └── __init__.py             # RESTful API with comprehensive validation
-│   └── templates/                   # Frontend templates
-│       └── dashboard.html          # Professional space-themed interface
-├── test_*.py                        # Comprehensive testing suite
-└── .github/workflows/              # CI/CD automation (if applicable)
-    └── ci-cd.yml                   # GitHub Actions workflow
+```bash
+python experiments/optical_tracking.py
 ```
 
-### Key Components Developed by Anthony Ricevuto:
+## Limitations
 
-**Core AI System (`app/models/__init__.py`)**:
-- `HybridOrbitDecayPredictor`: Ensemble ML model combining SGP4, Random Forest, Gradient Boosting, Neural Networks
-- `ReentryAnalyzer`: Specialized risk assessment for satellite reentry prediction
-- Professional feature engineering and model optimization
-
-**TLE Processing Engine (`app/models/tle_parser.py`)**:
-- High-performance regex-based parsing for Two-Line Element data
-- Intelligent caching system with LRU eviction policy
-- Concurrent processing for large debris groups (598+ objects)
-- Comprehensive validation and error handling
-
-**Business Logic (`app/services/__init__.py`)**:
-- `SpaceDebrisService`: Core service orchestrating AI models and data processing
-- Concurrent processing with ThreadPoolExecutor for batch operations
-- Professional error handling and logging throughout
-
-**API Layer (`app/routes/__init__.py`)**:
-- RESTful endpoints for single satellite and batch processing
-- Comprehensive input validation and response formatting
-- Health monitoring and system status endpoints
-- Professional documentation and error responses
-
-## 🤝 Contributing & Development
-
-This project was designed and developed by **Anthony Ricevuto** as a demonstration of advanced software engineering capabilities in space technology and AI/ML applications.
-
-### Technical Contributions Welcome:
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/enhancement`)
-3. Implement improvements with comprehensive testing
-4. Add professional documentation for new features
-5. Submit a Pull Request with detailed description
-
-### Areas for Enhancement:
-- Additional debris group data sources
-- Extended AI model architectures
-- Enhanced visualization capabilities
-- Real-time space weather integration
-- Mobile application development
-
-## 📄 License & Attribution
-
-**Created by Anthony Ricevuto** - This project is licensed under the MIT License.
-
-### Professional Recognition:
-This Space Debris Risk Assessment System demonstrates:
-- Advanced AI/ML engineering capabilities
-- Professional software architecture design
-- Space technology domain expertise
-- Enterprise-ready development practices
-- Innovative hybrid modeling approaches
-
-## 🙏 Acknowledgments & Data Sources
-
-- **[CelestTrack.org](https://celestrak.org/)**: Primary source for real-time TLE orbital data
-- **NORAD/USSPACECOM**: Official satellite catalog and tracking data
-- **SGP4 Library**: Foundation for physics-based orbital propagation
-- **Scikit-Learn Community**: Machine learning frameworks and algorithms
-- **Flask Community**: Web framework and professional development patterns
-
-## 📞 Contact Information
-
-**Anthony Ricevuto** - Computer Science Student at CSULB
-
-- **LinkedIn**: [anthony-ricevuto-mle](https://www.linkedin.com/in/anthony-ricevuto-mle/)
-- **GitHub**: [anthony-ricevuto3-lab](https://github.com/anthonyricevuto3-lab)
-- **Project Issues**: [Report bugs or request features](https://github.com/anthonyricevuto3-lab/Space-Debris-Risk-Assessment/issues)
-- **Internship Opportunities**: Open to software engineering and AI/ML internships
-
----
-
-**🛰️ Space Debris Risk Assessment System**  
-**Student Project by Anthony Ricevuto**  
-*Demonstrating AI/ML applications in space technology*
+- Both sides of the comparison are catalog element sets. Disagreement with a later catalog estimate is not an error against an independent reference.
+- Bins are the gaps between 11 chosen archive dates. Several bins are empty because those dates do not contain those epoch separations.
+- The cohort keeps pieces that still had a distinct element set in the September 2015 capture. Pieces that disappeared earlier are absent.
+- UTC is converted to a Julian date. UT1-UTC, polar motion, and a geodetic altitude are not applied.
+- One pair, catalog 34730, is omitted from the percentiles because SGP4 reported decay.
+- The altitude heuristic and the close-approach screener are separate from this benchmark and are not probabilities.

@@ -1,0 +1,87 @@
+{
+  "claim": "simulated optical observations, not telescope measurements",
+  "separate_from_catalog_benchmark": true,
+  "station": {
+    "name": "Long Beach Airport (Daugherty Field), LGB",
+    "source": "AirNav KLGB reprint of FAA data effective 26 November 2026: 33-49-04.5470N 118-09-06.8060W, elevation 60.4 ft surveyed, horizontal position estimated",
+    "latitude_deg": 33.817929722222225,
+    "longitude_deg": -118.15189055555557,
+    "height_km": 0.01840992
+  },
+  "time_system": "UTC; UT1-UTC not applied",
+  "frames": "SGP4 TEME WGS-72 for the satellite; WGS-84 ECEF for the station; TEME rotated by IAU 1982 GMST; polar motion and equation of the equinoxes neglected",
+  "visibility_rule": "truth elevation >= 10.0 deg, station sun elevation < -6.0 deg, and satellite outside a cylindrical Earth shadow",
+  "noise": {
+    "distribution": "independent normal on azimuth and elevation",
+    "sigma_deg": 0.05,
+    "seed": 33757
+  },
+  "angle_metric": "great-circle angle between look directions, so azimuth wraps through north",
+  "reference_catalog_id": 33757,
+  "reference_name": "COSMOS 2251 DEB",
+  "reference_epoch_utc": "2009-04-19T21:23:22.303968Z",
+  "reference_capture_timestamp": "20090420124455",
+  "initial_orbit_offsets_deg": {
+    "inclination": 0.08,
+    "mean_anomaly": 0.25
+  },
+  "fit_pass": {
+    "observation_count": 13,
+    "start_utc": "2009-04-20T10:56:22.303968Z",
+    "end_utc": "2009-04-20T11:02:22.303968Z"
+  },
+  "held_out_pass": {
+    "observation_count": 15,
+    "start_utc": "2009-04-20T12:36:52.303968Z",
+    "end_utc": "2009-04-20T12:43:52.303968Z"
+  },
+  "corrections_deg": {
+    "inclination": -0.08828500773564789,
+    "raan": 0.0014830093907557903,
+    "mean_anomaly": -0.24751128364465427
+  },
+  "held_out_baseline_rms_deg": 0.8262179710382455,
+  "held_out_updated_rms_deg": 0.06047828071239199,
+  "update_reduced_held_out_residual": true,
+  "baseline_residuals_deg": [
+    0.7113242659495669,
+    0.735033133005782,
+    0.7910835673785186,
+    0.9177193206922213,
+    0.861539194687142,
+    0.9234018380881703,
+    0.9978549272299923,
+    0.9475973422719016,
+    0.9715160141260863,
+    0.9147483740910409,
+    0.8357115938233826,
+    0.7541606179215505,
+    0.6495867213388906,
+    0.693142265611616,
+    0.5352560782123
+  ],
+  "updated_residuals_deg": [
+    0.05973873426132189,
+    0.02136208752800274,
+    0.017012756181435426,
+    0.06400371397109395,
+    0.05804621337102375,
+    0.07255592579625018,
+    0.029304546752474576,
+    0.052839923096745595,
+    0.030524172358361,
+    0.04348391594915714,
+    0.04943873065108463,
+    0.08497145978910031,
+    0.04841080169197112,
+    0.0716836367265221,
+    0.11916278926242732
+  ],
+  "plot": {
+    "path": "experiments/optical_residuals.png",
+    "orange": "no-update baseline",
+    "teal": "estimator updated on the first pass",
+    "horizontal_axis": "held-out sample index",
+    "vertical_axis": "angular residual in degrees"
+  }
+}

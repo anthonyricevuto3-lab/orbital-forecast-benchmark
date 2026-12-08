@@ -23,7 +23,7 @@ class Config:
     APP_NAME = 'Space Debris Risk Assessment'
     APP_AUTHOR = 'Anthony Ricevuto'
     APP_VERSION = '2.0.0'
-    APP_DESCRIPTION = 'Professional AI-powered space debris risk assessment system'
+    APP_DESCRIPTION = 'SGP4 catalog-disagreement replay for archived debris element sets'
     
     # API settings
     API_RATE_LIMIT = 100  # requests per minute

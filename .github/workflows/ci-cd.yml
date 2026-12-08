@@ -53,21 +53,8 @@ jobs:
         # Exit-zero treats all errors as warnings
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
         
-    - name: 🧪 Test Application Import
-      run: |
-        python -c "import main; print('✅ Application import successful')"
-        
-    - name: 🌐 Test Flask Application
-      run: |
-        python -c "
-        from main import app
-        with app.test_client() as client:
-            response = client.get('/')
-            assert response.status_code == 200
-            response = client.get('/api/health')
-            assert response.status_code == 200
-            print('✅ Flask application test successful')
-        "
+    - name: Run deterministic tests
+      run: python -m pytest tests -q -m "not live"
 
   deploy-pages:
     name: 🌐 Update GitHub Pages
@@ -127,7 +114,9 @@ jobs:
         else
           git commit -m "🚀 Auto-update GitHub Pages site [skip ci]"
           git push
-        fi  security-scan:
+        fi
+
+  security-scan:
     name: 🔒 Security Scan
     runs-on: ubuntu-latest
     
@@ -277,37 +266,12 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install memory-profiler psutil
         
-    - name: 📊 Performance Benchmark
-      run: |
-        python -c "
-        import time
-        import psutil
-        import os
-        
-        # Memory usage before
-        process = psutil.Process(os.getpid())
-        mem_before = process.memory_info().rss / 1024 / 1024
-        
-        # Time the application
-        start_time = time.time()
-        
-        # Test the main application performance
-        from main import app
-        with app.test_client() as client:
-            response = client.get('/api/health')
-            assert response.status_code == 200
-        
-        end_time = time.time()
-        
-        # Memory usage after
-        mem_after = process.memory_info().rss / 1024 / 1024
-        
-        print(f'⚡ Performance Results:')
-        print(f'   Execution Time: {end_time - start_time:.2f} seconds')
-        print(f'   Memory Usage: {mem_after:.2f} MB (Delta: {mem_after - mem_before:.2f} MB)')
-        "
+    - name: Screen the committed fixture
+      run: python benchmarks/run_benchmark.py
+
+    - name: Regenerate the catalog-disagreement benchmark
+      run: python benchmarks/run_catalog_disagreement.py
         
   azure-info:
     name: ℹ️ Azure Deployment Info
