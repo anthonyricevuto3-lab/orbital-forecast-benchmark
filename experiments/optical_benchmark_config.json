@@ -1,0 +1,28 @@
+{
+  "question": "Across different simulated observing passes and forecast gaps, how often does an orbit update fitted on one pass improve the prediction for a later pass?",
+  "observations": "simulated azimuth and elevation, not telescope measurements",
+  "units": {
+    "angular_residual": "degrees",
+    "forecast_gap": "days"
+  },
+  "station": "Long Beach Airport reference point defined in experiments/optical_tracking.py",
+  "search_days": 6,
+  "sample_seconds": 30,
+  "minimum_pass_samples": 8,
+  "minimum_fit_observations": 4,
+  "noise_sigma_deg": 0.05,
+  "noise_distribution": "independent normal deviates on azimuth and elevation; azimuth wrapped to [0, 360)",
+  "seeds": [33757, 10007, 20011],
+  "inclination_offset_deg": 0.08,
+  "mean_anomaly_offset_deg": 0.25,
+  "truth_rule": "For each selected catalog, use the element set with the earliest epoch in benchmarks/cosmos2251_deb_elements.jsonl.",
+  "object_rule": "Sort catalog IDs in that fixture. Stride is the number of catalogs divided by object_count, using integer division. Take object_count IDs at indices 0, stride, 2*stride, and so on.",
+  "object_count": 12,
+  "pair_rule": "Order visible passes by time. Gap is the evaluation-pass start minus the fitting-pass end, in days. For every earlier pass, keep the next pass. Also keep the earliest later pass whose gap is at least each value in long_gap_minima_days. Drop a candidate whose gap is not positive. The same (catalog, fit pass, evaluation pass) is kept once.",
+  "long_gap_minima_days": [2.0, 4.0],
+  "gap_bin_edges_days": [0.0, 0.25, 1.5, 3.0],
+  "sign_convention": "paired_change_deg = updated_rms_deg - baseline_rms_deg. Negative means the update reduced the held-out RMS angular residual. Positive means the held-out residual got worse.",
+  "repeat_summary": "A seed repeated on the same pass pair is one trial. For each distinct pair, the paired change is the median of successful trials. numpy.median is the median. Pairs with no successful trial stay out of the improvement count and are listed with the fit failures.",
+  "angle_metric": "great-circle angle between look directions, so azimuth wraps through north",
+  "fit_scope": "Gauss-Newton corrections to inclination, right ascension of the ascending node, and mean anomaly, using only the earlier pass. The same held-out pass scores the unchanged initial orbit and the updated orbit."
+}
