@@ -57,7 +57,7 @@ PowerShell:
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-pytest tests -q -m "not live"
+python -m pytest tests -q -m "not live"
 python benchmarks/run_catalog_disagreement.py
 python benchmarks/run_benchmark.py
 python main.py
@@ -69,7 +69,7 @@ Linux:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pytest tests -q -m "not live"
+python -m pytest tests -q -m "not live"
 python benchmarks/run_catalog_disagreement.py
 python benchmarks/run_benchmark.py
 python main.py

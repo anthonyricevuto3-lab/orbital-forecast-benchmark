@@ -54,7 +54,7 @@ jobs:
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
         
     - name: Run deterministic tests
-      run: pytest tests -q -m "not live"
+      run: python -m pytest tests -q -m "not live"
 
   deploy-pages:
     name: 🌐 Update GitHub Pages
