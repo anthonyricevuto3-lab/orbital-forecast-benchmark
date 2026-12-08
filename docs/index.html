@@ -224,6 +224,49 @@
             ". This is not absolute position accuracy. Subtraction order: " + result.subtraction_order + ".";
     }
 
+    function embeddedResult() {
+        var item = selectedObject();
+        var forecast = item.forecasts.filter(function (row) {
+            return row.forecast_epoch_utc === forecastSelect.value;
+        })[0];
+        if (!forecast) {
+            return null;
+        }
+        var matches = data.points.filter(function (point) {
+            return point.catalog_id === item.catalog_id &&
+                point.forecast_age_days === forecast.forecast_age_days;
+        });
+        if (matches.length !== 1) {
+            return null;
+        }
+        var point = matches[0];
+        return {
+            catalog_id: item.catalog_id,
+            forecast_epoch_utc: forecast.forecast_epoch_utc,
+            comparison_epoch_utc: forecast.comparison_epoch_utc,
+            forecast_age_days: forecast.forecast_age_days,
+            position_disagreement_km: point.position_disagreement_km,
+            radial_km: point.radial_km,
+            along_track_km: point.along_track_km,
+            cross_track_km: point.cross_track_km,
+            subtraction_order: data.subtraction_order
+        };
+    }
+
+    function showEmbeddedMeasurement() {
+        var embedded = embeddedResult();
+        if (!embedded) {
+            document.getElementById("resultNote").textContent = "Reveal failed";
+            document.getElementById("resultNote").className = "note error";
+            return;
+        }
+        show(embedded);
+        document.getElementById("resultNote").textContent =
+            "Disagreement with a later catalog estimate for catalog " + embedded.catalog_id +
+            ". Shown from the committed measurement because this host has no replay API. " +
+            "This is not absolute position accuracy. Subtraction order: " + embedded.subtraction_order + ".";
+    }
+
     objectSelect.addEventListener("change", fillForecasts);
     revealBtn.addEventListener("click", function () {
         revealBtn.disabled = true;
@@ -241,9 +284,8 @@
             }
             document.getElementById("resultNote").className = "note";
             show(result.payload.data);
-        }).catch(function (error) {
-            document.getElementById("resultNote").textContent = "Request failed: " + error.message;
-            document.getElementById("resultNote").className = "note error";
+        }).catch(function () {
+            showEmbeddedMeasurement();
         }).finally(function () {
             revealBtn.disabled = false;
         });
