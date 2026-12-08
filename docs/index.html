@@ -267,7 +267,23 @@
             "This is not absolute position accuracy. Subtraction order: " + embedded.subtraction_order + ".";
     }
 
-    objectSelect.addEventListener("change", fillForecasts);
+    function clearResult() {
+        document.getElementById("forecastEpoch").textContent = "Select a forecast";
+        document.getElementById("comparisonEpoch").textContent = "Not revealed";
+        document.getElementById("elapsed").textContent = "Not revealed";
+        document.getElementById("separation").textContent = "Not revealed";
+        document.getElementById("radial").textContent = "Not revealed";
+        document.getElementById("along").textContent = "Not revealed";
+        document.getElementById("cross").textContent = "Not revealed";
+        var note = document.getElementById("resultNote");
+        note.className = "note";
+        note.textContent = "Select a forecast, then reveal the later catalog estimate.";
+    }
+
+    objectSelect.addEventListener("change", function () {
+        fillForecasts();
+        clearResult();
+    });
     revealBtn.addEventListener("click", function () {
         revealBtn.disabled = true;
         var url = "/api/catalog-replay/reveal?catalog_id=" + encodeURIComponent(objectSelect.value) +
