@@ -1,5 +1,6 @@
 """Flask API and dashboard compatibility."""
 
+import json
 from datetime import datetime, timezone
 
 import pytest
@@ -35,6 +36,38 @@ def test_health_dashboard_and_single_analysis(client):
     assert result["success"] is True
     assert result["data"]["risk_assessment"]["score_type"] == "heuristic"
     assert result["data"]["reentry_prediction"]["predicted_date"] is None
+
+
+def test_dashboard_embeds_committed_33757_measurements(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "function showEmbeddedMeasurement()" in page
+    start = page.index('id="replay-data"')
+    start = page.index(">", start) + 1
+    payload = json.loads(page[start:page.index("</script>", start)])
+    obj = next(item for item in payload["objects"] if item["catalog_id"] == 33757)
+    long_forecast = next(
+        row for row in obj["forecasts"]
+        if row["forecast_epoch_utc"] == "2009-04-19T21:23:22.303968Z"
+    )
+    short_forecast = next(
+        row for row in obj["forecasts"]
+        if row["forecast_epoch_utc"] == "2010-01-27T18:30:23.709600Z"
+    )
+    points = [point for point in payload["points"] if point["catalog_id"] == 33757]
+    long_point = next(
+        point for point in points
+        if point["forecast_age_days"] == long_forecast["forecast_age_days"]
+    )
+    short_point = next(
+        point for point in points
+        if point["forecast_age_days"] == short_forecast["forecast_age_days"]
+    )
+    assert round(long_forecast["forecast_age_days"], 4) == 198.9525
+    assert round(long_point["position_disagreement_km"], 3) == 45.418
+    assert round(short_forecast["forecast_age_days"], 4) == 0.8386
+    assert round(short_point["position_disagreement_km"], 3) == 0.075
+    empty = [row["label"] for row in payload["bins"] if row["pair_count"] == 0]
+    assert empty == ["[14, 30)", "[90, 180)"]
 
 
 def test_screening_validation_and_demo(client):
