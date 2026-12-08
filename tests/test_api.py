@@ -41,6 +41,7 @@ def test_health_dashboard_and_single_analysis(client):
 def test_dashboard_embeds_committed_33757_measurements(client):
     page = client.get("/").get_data(as_text=True)
     assert "function showEmbeddedMeasurement()" in page
+    assert "function clearResult()" in page
     start = page.index('id="replay-data"')
     start = page.index(">", start) + 1
     payload = json.loads(page[start:page.index("</script>", start)])
