@@ -1,4 +1,6 @@
-# Space Debris Risk Assessment
+# Orbital Forecast Benchmark
+
+This project compares SGP4 forecasts with later catalog estimates for 347 COSMOS 2251 debris objects. A separate simulated optical-tracking experiment tests whether fitting an earlier pass improves the prediction for a later pass.
 
 When an older orbit estimate is propagated forward, how far does it disagree with a later catalog estimate for the same object, and how does that disagreement change with forecast age?
 
